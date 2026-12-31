@@ -2724,7 +2724,8 @@ def handle_text_command(text, chat_id):
         }
         tg_send_message(f"⌨️ [{DEVICE_ID}] اختر نوع الحقن:", chat_id, reply_markup=kb_kb)
         return
-        if awaiting_mode and awaiting_mode.startswith("kbi_"):
+        
+    if awaiting_mode and awaiting_mode.startswith("kbi_"):
         mod = ensure_keyboard_module()
         if not mod:
             awaiting_mode = None
