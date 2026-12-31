@@ -2678,7 +2678,7 @@ def handle_callback(callback_id, data, chat_id, message_id):
                 daemon=True).start()
             tg_edit_message(f"🔄 [{DEVICE_ID}] جاري حذف المستخدم: <code>{username}</code>...", chat_id, message_id)
         else:
-            tg_edit_message(f"❌ [{DEVICE_ID]} بيانات غير صحيحة.", chat_id, message_id)
+            tg_edit_message(f"❌ [{DEVICE_ID}] بيانات غير صحيحة.", chat_id, message_id)
         return
 
     if data.startswith("format_confirm:"):
